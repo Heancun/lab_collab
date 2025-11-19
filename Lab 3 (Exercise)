@@ -1,0 +1,71 @@
+import tkinter as tk
+from tkinter import messagebox
+from clips import Environment
+
+def diagnose(symptoms):
+    env = Environment()
+
+    # rule 1: fever + cough → likely covid
+    env.build("""
+    (defrule covid-rule
+        (symptom (name fever))
+        (symptom (name cough))
+        =>
+        (assert (result likely_covid))
+    )
+    """)
+
+    # rule 2: loss of taste → high risk
+    env.build("""
+    (defrule taste-rule
+        (symptom (name loss_of_taste))
+        =>
+        (assert (result high_risk))
+    )
+    """)
+
+    env.reset()
+    for s in symptoms:
+        env.assert_string(f"(symptom (name {s}))")
+
+    env.run()
+
+    for fact in env.facts():
+        if "likely_covid" in str(fact):
+            return "Likely COVID"
+        if "high_risk" in str(fact):
+            return "High Risk"
+
+    return "Unlikely COVID"
+
+
+def run_gui():
+    root = tk.Tk()
+    root.title("COVID-19 Expert System")
+
+    tk.Label(root, text="Select your symptoms:").pack()
+
+    fever = tk.IntVar()
+    cough = tk.IntVar()
+    taste = tk.IntVar()
+
+    tk.Checkbutton(root, text="Fever", variable=fever).pack(anchor="w")
+    tk.Checkbutton(root, text="Cough", variable=cough).pack(anchor="w")
+    tk.Checkbutton(root, text="Loss of Taste", variable=taste).pack(anchor="w")
+
+    def check():
+        selected = []
+        if fever.get(): selected.append("fever")
+        if cough.get(): selected.append("cough")
+        if taste.get(): selected.append("loss_of_taste")
+
+        result = diagnose(selected)
+        messagebox.showinfo("Diagnosis Result", result)
+
+    tk.Button(root, text="Diagnose", command=check).pack(pady=10)
+
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    run_gui()
